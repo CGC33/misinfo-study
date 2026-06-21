@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MISINFO·SURVEY</title>
+  <style>
+    /* ── 全局暗黑现代风格 ── */
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Roboto, sans-serif;
+      background-color: #0b0c10; /* 深邃暗黑底色 */
+      color: #eaecf0; /* 高级浅灰文字 */
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      letter-spacing: -0.01em;
+    }
+
+    /* ── 顶部进度条 ── */
+    #progressBarContainer {
+      width: 100%;
+      height: 4px;
+      background-color: #1f2833;
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 1000;
+    }
+    #progressBar {
+      height: 100%;
+      background: linear-gradient(90deg, #9d4edd, #66fcf1); /* 渐变亮色进度条 */
+      width: 0%;
+      transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 0 8px rgba(102, 252, 241, 0.5);
+    }
+
+    /* ── 头部计数器 ── */
+    header {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 32px 24px 16px 24px;
+      box-sizing: border-box;
+      font-size: 14px;
+      font-weight: 600;
+      color: #c5c6c7;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+    header span {
+      color: #66fcf1; /* 亮色点缀 */
+      margin: 0 4px;
+    }
+    #headerCounter {
+      background: #1f2833;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      color: #66fcf1;
+      border: 1px solid rgba(102, 252, 241, 0.2);
+    }
+
+    /* ── 主容器 ── */
+    #main {
+      width: 100%;
+      max-width: 680px;
+      padding: 0 24px 60px 24px;
+      box-sizing: border-box;
+    }
+
+    /* ── 题号与标签 ── */
+    .item-num {
+      font-size: 12px;
+      font-weight: 700;
+      color: #9d4edd; /* 电光紫题标 */
+      letter-spacing: 0.05em;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+    }
+
+    /* ── 文本材料卡片 ── */
+    .claim-card {
+      background: #1f2833; /* 碳素黑卡片 */
+      padding: 28px;
+      border-radius: 16px;
+      border: 1px solid #2d3748;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      margin-bottom: 32px;
+      transition: border-color 0.3s;
+    }
+    .claim-card:hover {
+      border-color: rgba(102, 252, 241, 0.3);
+    }
+    .claim-tag {
+      font-size: 11px;
+      color: #45a29e;
+      font-weight: 700;
+      margin-bottom: 12px;
+      letter-spacing: 0.1em;
+    }
+    .claim-text {
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1.6;
+      color: #ffffff;
+    }
+
+    /* ── 问题区块 ── */
+    .q-block {
+      margin-bottom: 36px;
+      background: rgba(31, 40, 51, 0.4);
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid rgba(45, 55, 72, 0.5);
+    }
+    .q-label {
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.5;
+      margin-bottom: 18px;
+      color: #eaecf0;
+    }
+    .qnum {
+      font-weight: 800;
+      color: #66fcf1; /* 荧光青问题编号 */
+      margin-right: 8px;
+      background: rgba(102, 252, 241, 0.1);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    /* ── 矩阵与选项按钮通用样式 ── */
+    .scale-row, .share-row {
+      display: flex;
+      gap: 10px;
+    }
+    button.scale-btn, button.share-btn {
+      cursor: pointer;
+      border: 1px solid #2d3748;
+      background: #1f2833;
+      color: #c5c6c7;
+      padding: 12px 8px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    button.scale-btn:hover, button.share-btn:hover {
+      background: #2d3748;
+      color: #ffffff;
+      border-color: #45a29e;
+    }
+
+    /* Q1 可能性评级被选中状态 (1-6 递进高亮) */
+    button.scale-btn[class*="sel-"] {
+      background: #66fcf1 !important;
+      color: #0b0c10 !important;
+      border-color: #66fcf1 !important;
+      font-weight: 700;
+      box-shadow: 0 0 12px rgba(102, 252, 241, 0.4);
+    }
+
+    /* Q2 熟悉度被选中状态 */
+    button.share-btn.selected {
+      background: #9d4edd !important;
+      color: #ffffff !important;
+      border-color: #9d4edd !important;
+      font-weight: 700;
+      box-shadow: 0 0 12px rgba(157, 78, 221, 0.4);
+    }
+
+    /* ── 底部导航按钮 ── */
+    .nav button.btn {
+      background: #1f2833;
+      color: #c5c6c7;
+      border: 1px solid #2d3748;
+      padding: 12px 28px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .nav button.btn:hover:not(:disabled) {
+      background: #2d3748;
+      color: #ffffff;
+      border-color: #c5c6c7;
+    }
+    .nav button.btn-next {
+      background: linear-gradient(135deg, #9d4edd, #7b2cbf);
+      color: #ffffff;
+      border: none;
+      box-shadow: 0 4px 14px rgba(157, 78, 221, 0.3);
+    }
+    .nav button.btn-next:hover:not(:disabled) {
+      background: linear-gradient(135deg, #a85cf0, #8a3ab9);
+      box-shadow: 0 4px 20px rgba(157, 78, 221, 0.5);
+    }
+    .nav button:disabled {
+      background: #151a22 !important;
+      color: #4a5568 !important;
+      border-color: #232d3f !important;
+      cursor: not-allowed;
+      box-shadow: none !important;
+    }
+
+    /* ── 动效 ── */
+    .slide {
+      animation: slideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .slide.out {
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: all 0.2s ease;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── 结束界面 ── */
+    .end-screen {
+      text-align: center;
+      padding: 40px 20px;
+    }
+    .end-icon {
+      font-size: 48px;
+      color: #66fcf1;
+      margin-bottom: 20px;
+      text-shadow: 0 0 16px rgba(102, 252, 241, 0.4);
+    }
+    .end-title {
+      font-size: 28px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 16px;
+    }
+    .end-sub {
+      font-size: 15px;
+      color: #c5c6c7;
+      line-height: 1.6;
+      margin-bottom: 40px;
+    }
+    .export-btns {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 40px;
+    }
+    .btn-export {
+      background: #1f2833;
+      color: #66fcf1;
+      border: 1px solid rgba(102, 252, 241, 0.3);
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    .btn-export:hover {
+      background: rgba(102, 252, 241, 0.1);
+      border-color: #66fcf1;
+    }
+    .data-preview {
+      background: #0b0c10;
+      border: 1px solid #2d3748;
+      border-radius: 8px;
+      padding: 16px;
+      text-align: left;
+    }
+    .data-preview-title {
+      font-size: 11px;
+      color: #45a29e;
+      font-weight: 700;
+      margin-bottom: 10px;
+      letter-spacing: 0.05em;
+    }
+    pre {
+      color: #a85cf0;
+      font-family: "Fira Code", Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      margin: 0;
+      overflow-x: auto;
+    }
+
+    /* ── 强制重写JS生成的右下角悬浮语言按钮 ── */
+    button[onclick="toggleLang()"] {
+      background-color: #1f2833 !important;
+      color: #66fcf1 !important;
+      border: 1px solid rgba(102, 252, 241, 0.3) !important;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5) !important;
+    }
+    button[onclick="toggleLang()"]:hover {
+      background-color: #2d3748 !important;
+      border-color: #66fcf1 !important;
+      transform: scale(1.05);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="progressBarContainer"><div id="progressBar"></div></div>
+  
+  <header>
+    <div>MISINFO<span>·</span>SURVEY</div>
+    <div id="headerCounter">1 / 63</div>
+  </header>
+
+  <div id="main"></div>
+
+  <script src="survey.js"></script>
+
+</body>
+</html>
